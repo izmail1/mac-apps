@@ -1,24 +1,47 @@
+<img src="docs/icon.png" alt="App icon" width="128" align="right">
+
 # Sessions Launcher for Claude Code
 
 A small macOS menu bar app that lists your [Claude Code](https://docs.anthropic.com/en/docs/claude-code) sessions and resumes any of them in one click.
 
-See [docs/mockup.html](docs/mockup.html) for a mockup of the menu.
+## Download
 
-For each session it shows:
+**[⬇️ Download for macOS (.dmg)](https://github.com/izmail1/mac-apps/releases/download/v0.1.0/SessionsLauncher-0.1.0-macOS.dmg)** · [.zip](https://github.com/izmail1/mac-apps/releases/download/v0.1.0/SessionsLauncher-0.1.0-macOS.zip) · [Release notes](https://github.com/izmail1/mac-apps/releases/tag/v0.1.0)
 
-- Title, base folder and when it was last active
+Version 0.1.0 · macOS 13 or later · Apple silicon and Intel
+
+1. Open the `.dmg` and drag **Sessions Launcher for Claude Code** onto **Applications**.
+2. Open the app. macOS blocks it the first time because it is not notarized. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
+3. A terminal icon appears in the menu bar, and the app window opens. The first time you click **Resume**, allow the app to control iTerm or Terminal.
+
+You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed. iTerm is optional.
+
+## Features
+
+For each session the app shows:
+
+- Title, base folder and when it was last active, with search across all sessions
 - A summary assembled from the transcript (prompt count, files touched, date range, first prompt, last reply)
 - The most recent prompt and the full prompt history
 - Files the session created and edited (click to show in Finder)
-- **Resume**: opens a new iTerm window (or Terminal), changes to the session's folder and runs `claude --resume <session-id>`
 
-## Requirements
+And one click to:
+
+- **Resume**: opens a new iTerm window (or Terminal), changes to the session's folder and runs `claude --resume <session-id>`
+- **Rename**: sets the session name, the same way `/rename` does
+- **Delete**: moves the session and the created files you select to the Trash
+
+See [docs/mockup.html](docs/mockup.html) for a mockup of the menu.
+
+## Build from source
+
+Requirements:
 
 - macOS 13 or later
 - Swift 5.9 or later (Xcode or the Command Line Tools)
 - Claude Code, which writes transcripts to `~/.claude/projects`
 
-## Install
+Steps:
 
 ```bash
 git clone https://github.com/izmail1/mac-apps.git
