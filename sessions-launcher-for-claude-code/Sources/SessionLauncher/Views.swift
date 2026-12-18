@@ -1,11 +1,48 @@
 import SwiftUI
 import ServiceManagement
 
+enum Theme {
+    static let accent = Color(red: 0.85, green: 0.47, blue: 0.29)
+    static let running = Color(red: 0.20, green: 0.78, blue: 0.35)
+    static let background = Color(nsColor: .windowBackgroundColor)
+    static let card = Color(nsColor: .controlBackgroundColor)
+    static let fill = Color.primary.opacity(0.05)
+}
+
+enum SessionFilter: String, CaseIterable, Identifiable {
+    case all = "All", running = "Running", week = "This week", files = "Has files"
+    var id: String { rawValue }
+
+    func matches(_ s: Session) -> Bool {
+        switch self {
+        case .all: return true
+        case .running: return s.isRunning
+        case .week: return s.end.map { Date().timeIntervalSince($0) < 7 * 86_400 } ?? false
+        case .files: return s.hasFiles
+        }
+    }
+}
+
+/// Day groups for the list: Today, Yesterday, This week, Older.
+enum DayGroup: Int, CaseIterable {
+    case today, yesterday, week, older
+    var title: String { ["Today", "Yesterday", "This week", "Older"][rawValue] }
+
+    static func of(_ date: Date?) -> DayGroup {
+        guard let date else { return .older }
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return .today }
+        if cal.isDateInYesterday(date) { return .yesterday }
+        if Date().timeIntervalSince(date) < 7 * 86_400 { return .week }
+        return .older
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject var store: SessionStore
     @StateObject private var ui = ContentUI()
 
-    private var filtered: [Session] {
+    private var searched: [Session] {
         let q = ui.query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return store.sessions }
         return store.sessions.filter {
@@ -17,6 +54,7 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let visible = searched.filter(ui.filter.matches)
         VStack(spacing: 0) {
             header
             Divider()
@@ -32,14 +70,80 @@ struct ContentView: View {
             } else if ui.showSettings {
                 SettingsView(onDone: { ui.showSettings = false; store.refresh() })
             } else if let error = store.error {
-                Text(error).foregroundStyle(.secondary).padding().frame(maxHeight: .infinity)
-            } else if filtered.isEmpty {
-                Text(store.isLoading ? "Loading sessions…" : "No sessions found.")
-                    .foregroundStyle(.secondary).frame(maxHeight: .infinity)
+                emptyState(error)
+            } else if visible.isEmpty {
+                emptyState(store.isLoading ? "Loading sessions…" : "No sessions match.")
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(filtered) { session in
+                list(visible)
+            }
+            Divider()
+            footer
+        }
+        .frame(width: 440, height: 640)
+        .background(Theme.background)
+        .tint(Theme.accent)
+        .onAppear { store.refresh() }
+        .alert("Sessions Launcher for Claude Code",
+               isPresented: Binding(get: { ui.alert != nil }, set: { if !$0 { ui.alert = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(ui.alert ?? "")
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Text(">_")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.accent))
+                Text("Sessions").font(.headline)
+                Spacer()
+                if store.isLoading { ProgressView().controlSize(.small) }
+                iconButton("arrow.clockwise", help: "Refresh") { store.refresh() }
+                iconButton("gearshape", help: "Settings") { ui.showSettings.toggle() }
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search sessions, folders, prompts", text: $ui.query).textFieldStyle(.plain)
+                if !ui.query.isEmpty {
+                    Button { ui.query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.borderless).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.fill))
+            HStack(spacing: 6) {
+                ForEach(SessionFilter.allCases) { f in
+                    let count = searched.filter(f.matches).count
+                    Button { ui.filter = f } label: {
+                        Text("\(f.rawValue) \(count)")
+                            .font(.caption)
+                            .padding(.horizontal, 9).padding(.vertical, 3)
+                            .foregroundStyle(ui.filter == f ? Color.white : Color.secondary)
+                            .background(Capsule().fill(ui.filter == f ? Theme.accent : Theme.fill))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+        }
+        .padding(12)
+    }
+
+    private func list(_ sessions: [Session]) -> some View {
+        let grouped = Dictionary(grouping: sessions) { DayGroup.of($0.end) }
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(DayGroup.allCases, id: \.self) { group in
+                    if let items = grouped[group], !items.isEmpty {
+                        Text(group.title.uppercased())
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 2)
+                        ForEach(items) { session in
                             SessionRow(
                                 session: session,
                                 isExpanded: ui.expanded == session.id,
@@ -51,34 +155,16 @@ struct ContentView: View {
                                     catch { ui.alert = error.localizedDescription }
                                 }
                             )
-                            Divider()
                         }
                     }
                 }
             }
-            Divider()
-            footer
-        }
-        .frame(width: 460, height: 620)
-        .onAppear { store.refresh() }
-        .alert("Sessions Launcher for Claude Code", isPresented: Binding(get: { ui.alert != nil }, set: { if !$0 { ui.alert = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(ui.alert ?? "")
+            .padding(.horizontal, 6).padding(.bottom, 6)
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search title, folder, prompt or ID", text: $ui.query).textFieldStyle(.plain)
-            if store.isLoading { ProgressView().controlSize(.small) }
-            Button { store.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless).help("Refresh")
-            Button { ui.showSettings.toggle() } label: { Image(systemName: "gearshape") }
-                .buttonStyle(.borderless).help("Settings")
-        }
-        .padding(10)
+    private func emptyState(_ text: String) -> some View {
+        Text(text).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var footer: some View {
@@ -92,8 +178,12 @@ struct ContentView: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 14).padding(.vertical, 7)
+    }
+
+    private func iconButton(_ name: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: name).frame(width: 22, height: 22) }
+            .buttonStyle(.borderless).foregroundStyle(.secondary).help(help)
     }
 }
 
@@ -106,59 +196,100 @@ struct SessionRow: View {
     let onDelete: () -> Void
     @StateObject private var rowUI = RowUI()
 
+    private var subtitle: String {
+        var parts = [session.displayFolder, "\(session.prompts.count) prompts"]
+        let files = session.filesCreated.count + session.filesEdited.count
+        if files > 0 { parts.append("\(files) \(files == 1 ? "file" : "files")") }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption).foregroundStyle(.secondary).frame(width: 12)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.displayTitle).font(.headline).lineLimit(1)
-                    Text(session.displayFolder).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(session.displayTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Spacer()
-                if let end = session.end {
-                    Text(end, format: .relative(presentation: .named))
-                        .font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 6)
+                if rowUI.isHovering || isExpanded {
+                    actionButtons
+                } else {
+                    status
                 }
-                Button { startRename() } label: { Image(systemName: "pencil") }
-                    .buttonStyle(.borderless).help("Rename")
-                Button(action: onDelete) { Image(systemName: "trash") }
-                    .buttonStyle(.borderless).help("Delete")
-                Button("Resume") { run { try Launcher.resume(session) } }.controlSize(.small)
             }
+            .padding(.horizontal, 8).padding(.vertical, 7)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggle)
 
-            if rowUI.isRenaming { renameField.padding(.leading, 20) }
-
-            if isExpanded { details.padding(.leading, 20) }
+            if rowUI.isRenaming { renameField.padding(.horizontal, 8).padding(.bottom, 8) }
+            if isExpanded { details.padding(.horizontal, 8).padding(.bottom, 8) }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(isExpanded ? Color(nsColor: .controlBackgroundColor) : .clear)
+        .background(
+            RoundedRectangle(cornerRadius: 9)
+                .fill(isExpanded ? Theme.accent.opacity(0.10) : (rowUI.isHovering ? Theme.fill : .clear))
+        )
+        .onHover { rowUI.isHovering = $0 }
+    }
+
+    @ViewBuilder private var status: some View {
+        if session.isRunning {
+            HStack(spacing: 4) {
+                Circle().fill(Theme.running).frame(width: 7, height: 7)
+                Text("Running").font(.caption.weight(.semibold)).foregroundStyle(Theme.running)
+            }
+        } else if let end = session.end {
+            Text(Self.shortTime(end)).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: 2) {
+            Button { startRename() } label: { Image(systemName: "pencil").frame(width: 20, height: 20) }
+                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Rename")
+            Button(action: onDelete) { Image(systemName: "trash").frame(width: 20, height: 20) }
+                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Delete")
+            Button { run { try Launcher.resume(session) } } label: {
+                Label("Resume", systemImage: "play.fill").font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent).controlSize(.small)
+        }
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
-            section("Summary") { Text(session.summary).textSelection(.enabled) }
+            HStack(spacing: 6) {
+                stat("\(session.prompts.count)", "prompts")
+                stat("\(session.filesCreated.count)", "files created")
+                stat("\(session.filesEdited.count)", "files edited")
+                stat(durationText, dateRangeText)
+            }
+            if !session.latestPrompt.isEmpty {
+                section("Most recent prompt") {
+                    HStack(spacing: 8) {
+                        Rectangle().fill(Theme.accent).frame(width: 3)
+                        Text(Session.clip(session.latestPrompt, 400)).textSelection(.enabled)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !session.lastReply.isEmpty {
+                section("Last reply") { Text(Session.clip(session.lastReply, 300)).textSelection(.enabled) }
+            }
             section("Base folder") {
                 Button(session.displayFolder) { Launcher.reveal(session.cwd) }.buttonStyle(.link)
             }
-            section("Most recent prompt") {
-                Text(Session.clip(session.latestPrompt, 400)).textSelection(.enabled)
-            }
             if !session.filesCreated.isEmpty {
-                section("Files created (\(session.filesCreated.count))") { fileList(session.filesCreated) }
+                section("Files created") { fileList(session.filesCreated) }
             }
             if !session.filesEdited.isEmpty {
-                section("Files edited (\(session.filesEdited.count))") { fileList(session.filesEdited) }
+                section("Files edited") { fileList(session.filesEdited) }
             }
-            section("History (\(session.prompts.count) prompts)") { history }
-            HStack {
-                Button("Resume in terminal") { run { try Launcher.resume(session) } }
+            section("History") { history }
+            HStack(spacing: 6) {
+                Button { run { try Launcher.resume(session) } } label: { Label("Resume", systemImage: "play.fill") }
                     .buttonStyle(.borderedProminent)
                 Button("Copy command") { run { try Launcher.copyCommand(session) } }
-                Button("Show transcript") { Launcher.reveal(session.transcriptPath) }
+                Button("Transcript") { Launcher.reveal(session.transcriptPath) }
                 Spacer()
                 Button("Rename…") { startRename() }
                 Button("Delete…", role: .destructive, action: onDelete)
@@ -166,6 +297,34 @@ struct SessionRow: View {
             .controlSize(.small)
             Text("Session \(session.id)").font(.caption2).foregroundStyle(.tertiary).textSelection(.enabled)
         }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.08)))
+    }
+
+    private var durationText: String {
+        guard let start = session.start, let end = session.end else { return "–" }
+        let days = Calendar.current.dateComponents([.day], from: start, to: end).day ?? 0
+        if days >= 1 { return "\(days + 1) d" }
+        let minutes = Int(end.timeIntervalSince(start) / 60)
+        return minutes >= 60 ? "\(minutes / 60) h" : "\(max(minutes, 1)) m"
+    }
+
+    private var dateRangeText: String {
+        guard let start = session.start, let end = session.end else { return "duration" }
+        let f = Date.FormatStyle().month(.abbreviated).day()
+        let a = start.formatted(f), b = end.formatted(f)
+        return a == b ? a : "\(a)–\(b)"
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(.system(size: 15, weight: .semibold))
+            Text(label).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.fill))
     }
 
     private var renameField: some View {
@@ -195,41 +354,61 @@ struct SessionRow: View {
     }
 
     private var history: some View {
-        let items = rowUI.showAllHistory ? Array(session.prompts.reversed()) : Array(session.prompts.suffix(8).reversed())
+        let recent = rowUI.showAllHistory ? Array(session.prompts.reversed()) : Array(session.prompts.suffix(5).reversed())
         return VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, prompt in
-                HStack(alignment: .top, spacing: 6) {
-                    Text(prompt.date.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "")
-                        .foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+            ForEach(Array(recent.enumerated()), id: \.offset) { _, prompt in
+                HStack(alignment: .top, spacing: 8) {
+                    Text(prompt.date.map(Self.shortTime) ?? "")
+                        .foregroundStyle(.tertiary).frame(width: 56, alignment: .leading)
                     Text(Session.clip(prompt.text, 160))
                 }
             }
-            if session.prompts.count > 8 {
-                Button(rowUI.showAllHistory ? "Show recent only" : "Show all") { rowUI.showAllHistory.toggle() }
-                    .buttonStyle(.link)
+            if session.prompts.count > 5 {
+                Button(rowUI.showAllHistory ? "Show recent only" : "Show all \(session.prompts.count)") {
+                    rowUI.showAllHistory.toggle()
+                }
+                .buttonStyle(.link)
             }
         }
         .font(.caption)
     }
 
     private func fileList(_ files: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 3) {
             ForEach(files, id: \.self) { path in
-                Button((path as NSString).abbreviatingWithTildeInPath) { Launcher.reveal(path) }
-                    .buttonStyle(.link).font(.caption).lineLimit(1).truncationMode(.middle)
+                Button { Launcher.reveal(path) } label: {
+                    HStack(spacing: 6) {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                            .resizable().frame(width: 14, height: 14)
+                        Text((path as NSString).lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+                .help((path as NSString).abbreviatingWithTildeInPath)
+                .font(.caption)
             }
         }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
             content().font(.callout)
         }
     }
 
     private func run(_ action: () throws -> Void) {
         do { try action() } catch { onError(error.localizedDescription) }
+    }
+
+    /// "14:05" today, "Mon" this week, "Dec 2" before that.
+    static func shortTime(_ date: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
+        if cal.isDateInYesterday(date) { return "Yesterday" }
+        if Date().timeIntervalSince(date) < 7 * 86_400 { return date.formatted(.dateTime.weekday(.abbreviated)) }
+        return date.formatted(.dateTime.month(.abbreviated).day())
     }
 }
 
@@ -273,6 +452,7 @@ struct SettingsView: View {
 /// which ships with Xcode but not with the Command Line Tools.
 final class ContentUI: ObservableObject {
     @Published var query = ""
+    @Published var filter: SessionFilter = .all
     @Published var expanded: String?
     @Published var showSettings = false
     @Published var alert: String?
@@ -282,6 +462,7 @@ final class ContentUI: ObservableObject {
 final class RowUI: ObservableObject {
     @Published var showAllHistory = false
     @Published var isRenaming = false
+    @Published var isHovering = false
     @Published var draftName = ""
 }
 

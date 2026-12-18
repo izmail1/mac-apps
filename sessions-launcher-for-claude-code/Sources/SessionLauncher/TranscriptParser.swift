@@ -12,6 +12,39 @@ enum TranscriptParser {
     private static let createTools: Set<String> = ["Write"]
     private static let editTools: Set<String> = ["Edit", "MultiEdit", "NotebookEdit"]
 
+    /// Longest prompt or reply text kept in memory. The UI never shows more than this.
+    static let maxTextLength = 1_000
+
+    private static let markers: [[UInt8]] = [
+        "\"type\":\"user\"", "\"type\":\"assistant\"", "\"type\":\"custom-title\"", "\"type\":\"ai-title\"",
+    ].map { Array($0.utf8) }
+    private static let toolResult = Array("\"tool_result\"".utf8)
+    private static let isError = Array("\"is_error\":true".utf8)
+
+    /// Lines worth decoding. A byte search skips most of a transcript (API logs, attachments,
+    /// file snapshots and successful tool output) without building any JSON objects.
+    static func forEachRelevantLine(in data: Data, _ body: (Data) -> Void) {
+        data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in
+            guard let base = buf.baseAddress else { return }
+            var offset = 0
+            while offset < buf.count {
+                let rest = buf.count - offset
+                let start = base + offset
+                let nl = memchr(start, 0x0A, rest)
+                let length = nl.map { UnsafeRawPointer($0) - start } ?? rest
+                offset += length + 1
+                guard length > 2 else { continue }
+                func has(_ needle: [UInt8]) -> Bool {
+                    needle.withUnsafeBytes { memmem(start, length, $0.baseAddress, needle.count) != nil }
+                }
+                guard markers.contains(where: has) else { continue }
+                // A tool result line carries no typed prompt. Keep it only to record a failed call.
+                if has(toolResult) && !has(isError) { continue }
+                body(Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: start), count: length, deallocator: .none))
+            }
+        }
+    }
+
     static func parse(url: URL) -> Session? {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
         var session = Session(id: url.deletingPathExtension().lastPathComponent, transcriptPath: url.path)
@@ -21,9 +54,9 @@ enum TranscriptParser {
         var fileCalls: [(id: String, path: String, isCreate: Bool)] = []
         var failedCalls = Set<String>()
 
-        for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
+        forEachRelevantLine(in: data) { line in autoreleasepool {
             guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
-                  let type = obj["type"] as? String else { continue }
+                  let type = obj["type"] as? String else { return }
 
             switch type {
             case "custom-title":
@@ -31,14 +64,14 @@ enum TranscriptParser {
             case "ai-title":
                 if let t = obj["aiTitle"] as? String, !t.isEmpty { aiTitle = t }
             case "user", "assistant":
-                if obj["isSidechain"] as? Bool == true { continue }
+                if obj["isSidechain"] as? Bool == true { return }
                 if session.cwd.isEmpty, let cwd = obj["cwd"] as? String { session.cwd = cwd }
                 let date = (obj["timestamp"] as? String).flatMap(parseDate)
                 if let date {
                     if session.start.map({ date < $0 }) ?? true { session.start = date }
                     if session.end.map({ date > $0 }) ?? true { session.end = date }
                 }
-                guard let message = obj["message"] as? [String: Any] else { continue }
+                guard let message = obj["message"] as? [String: Any] else { return }
 
                 if type == "user" {
                     if let blocks = message["content"] as? [[String: Any]] {
@@ -47,19 +80,19 @@ enum TranscriptParser {
                             if let id = block["tool_use_id"] as? String { failedCalls.insert(id) }
                         }
                     }
-                    if obj["isMeta"] as? Bool == true { continue }
+                    if obj["isMeta"] as? Bool == true { return }
                     if let text = userText(message["content"]) {
-                        session.prompts.append(Prompt(date: date, text: text))
+                        session.prompts.append(Prompt(date: date, text: String(text.prefix(maxTextLength))))
                     }
-                    continue
+                    return
                 }
-                guard let blocks = message["content"] as? [[String: Any]] else { continue }
+                guard let blocks = message["content"] as? [[String: Any]] else { return }
                 for block in blocks {
                     switch block["type"] as? String {
                     case "text":
                         if let t = block["text"] as? String,
                            !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            session.lastReply = t
+                            session.lastReply = String(t.prefix(maxTextLength))
                         }
                     case "tool_use":
                         guard let name = block["name"] as? String,
@@ -76,7 +109,7 @@ enum TranscriptParser {
             default:
                 break
             }
-        }
+        } }
 
         session.title = customTitle.isEmpty ? aiTitle : customTitle
         var created: [String] = [], edited: [String] = []

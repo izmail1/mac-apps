@@ -27,7 +27,7 @@ final class SessionStore: ObservableObject {
 
     init() {
         refresh()
-        timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
     }
@@ -75,7 +75,10 @@ final class SessionStore: ObservableObject {
                     parsed = TranscriptParser.parse(url: file)
                 }
                 newCache[file.path] = (modified, parsed)
-                if let parsed { sessions.append(parsed) }
+                if var parsed {
+                    parsed.modified = modified
+                    sessions.append(parsed)
+                }
             }
         }
         // A transcript copied to another project folder has the same session ID. Keep the newest.

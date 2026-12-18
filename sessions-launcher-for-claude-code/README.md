@@ -20,7 +20,9 @@ You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
 
 For each session the app shows:
 
-- Title, base folder and when it was last active, with search across all sessions
+- Sessions grouped by Today, Yesterday, This week and Older, with search and filters (All, Running, This week, Has files)
+- A green **Running** marker for sessions that are active right now
+- Title, base folder and when each session was last active
 - A summary assembled from the transcript (prompt count, files touched, date range, first prompt, last reply)
 - The most recent prompt and the full prompt history
 - Files the session created and edited (click to show in Finder)
@@ -31,7 +33,7 @@ And one click to:
 - **Rename**: sets the session name, the same way `/rename` does
 - **Delete**: moves the session and the created files you select to the Trash
 
-See [docs/mockup.html](docs/mockup.html) for a mockup of the menu.
+See [docs/mockup-v2.html](docs/mockup-v2.html) for a mockup of the current design.
 
 ## Build from source
 
@@ -67,7 +69,7 @@ The first time you resume a session, macOS asks whether Sessions Launcher for Cl
   - **Rename** appends one `custom-title` line, the same record `/rename` writes. Existing lines are never changed.
   - **Delete** moves the transcript, its session folders and the created files you select to the Trash.
   - Both refuse while a session is active (written to in the last 2 minutes).
-- Refreshes when it starts, when you open the menu, every 10 minutes and when you click refresh. It parses a transcript again only when the file changes.
+- Refreshes when it starts, when you open the menu, every minute and when you click refresh. It parses a transcript again only when the file changes.
 - Summaries are assembled from the transcript text. No model is called.
 - No network access: no listening port, no URL scheme and no outbound requests.
 - "Files created" comes from the Write tool and "Files edited" from the Edit tools. Files made through shell commands are not detected.

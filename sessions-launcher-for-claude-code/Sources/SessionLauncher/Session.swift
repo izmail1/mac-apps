@@ -16,6 +16,12 @@ struct Session: Identifiable, Hashable {
     var filesCreated: [String] = []
     var filesEdited: [String] = []
     var lastReply: String = ""
+    /// When the transcript file last changed. Set by the store on every scan.
+    var modified: Date?
+
+    /// Claude Code writes to the transcript while the session runs.
+    var isRunning: Bool { modified.map { Date().timeIntervalSince($0) < Deleter.activeWindow } ?? false }
+    var hasFiles: Bool { !filesCreated.isEmpty || !filesEdited.isEmpty }
 
     var latestPrompt: String { prompts.last?.text ?? "" }
 
