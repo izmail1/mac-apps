@@ -9,7 +9,7 @@ enum RenameError: LocalizedError {
         switch self {
         case .emptyName: return "Enter a name."
         case .sessionActive:
-            return "This session was active in the last 2 minutes. Exit it in the terminal, or use /rename inside the session."
+            return "This session is open in a terminal. Use /rename inside it, or exit it and rename it here."
         case .writeFailed(let m): return "Could not rename the session: \(m)"
         }
     }
@@ -24,6 +24,7 @@ enum Renamer {
         guard !name.isEmpty else { throw RenameError.emptyName }
 
         let url = URL(fileURLWithPath: session.transcriptPath)
+        if session.isRunning { throw RenameError.sessionActive }
         if let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
            Date().timeIntervalSince(modified) < Deleter.activeWindow {
             throw RenameError.sessionActive

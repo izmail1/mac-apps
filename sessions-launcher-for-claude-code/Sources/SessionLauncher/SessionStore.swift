@@ -86,7 +86,10 @@ final class SessionStore: ObservableObject {
         for s in sessions where (newest[s.id]?.end ?? .distantPast) <= (s.end ?? .distantPast) {
             newest[s.id] = s
         }
-        let unique = newest.values.sorted { ($0.end ?? .distantPast) > ($1.end ?? .distantPast) }
+        let running = RunningSessions.scan(claudeDir: root.deletingLastPathComponent())
+        let unique = newest.values
+            .map { s -> Session in var s = s; s.runningPIDs = running[s.id] ?? []; return s }
+            .sorted { ($0.end ?? .distantPast) > ($1.end ?? .distantPast) }
         return (unique, newCache, nil)
     }
 }

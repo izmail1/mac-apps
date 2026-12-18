@@ -19,8 +19,13 @@ struct Session: Identifiable, Hashable {
     /// When the transcript file last changed. Set by the store on every scan.
     var modified: Date?
 
-    /// Claude Code writes to the transcript while the session runs.
-    var isRunning: Bool { modified.map { Date().timeIntervalSince($0) < Deleter.activeWindow } ?? false }
+    /// Processes that have this session open, from Claude Code's session registry.
+    var runningPIDs: [Int32] = []
+
+    /// Open in a terminal, or written to in the last 2 minutes (for Claude Code versions without the registry).
+    var isRunning: Bool {
+        !runningPIDs.isEmpty || (modified.map { Date().timeIntervalSince($0) < Deleter.activeWindow } ?? false)
+    }
     var hasFiles: Bool { !filesCreated.isEmpty || !filesEdited.isEmpty }
 
     var latestPrompt: String { prompts.last?.text ?? "" }

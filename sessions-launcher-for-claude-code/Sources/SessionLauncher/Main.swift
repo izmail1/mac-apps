@@ -47,7 +47,7 @@ enum Main {
             for s in result.sessions {
                 let when = s.end.map { ISO8601DateFormatter().string(from: $0) } ?? "-"
                 print("\(when)  \(s.id)  \(s.displayFolder)  \(s.displayTitle)")
-                print("    prompts=\(s.prompts.count) created=\(s.filesCreated.count) edited=\(s.filesEdited.count)")
+                print("    prompts=\(s.prompts.count) created=\(s.filesCreated.count) edited=\(s.filesEdited.count)\(s.runningPIDs.isEmpty ? "" : " running pids=\(s.runningPIDs)")")
             }
             print("\(result.sessions.count) sessions")
             return

@@ -23,7 +23,7 @@ enum DeleteError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .sessionActive:
-            return "This session was active in the last 2 minutes. Exit it in the terminal before deleting it."
+            return "This session is open in a terminal. Exit it there before deleting it."
         }
     }
 }
@@ -34,6 +34,7 @@ enum Deleter {
     static func plan(for session: Session, allSessions: [Session]) throws -> DeletePlan {
         let fm = FileManager.default
         let transcript = URL(fileURLWithPath: session.transcriptPath)
+        if session.isRunning { throw DeleteError.sessionActive }
         if let modified = try? transcript.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
            Date().timeIntervalSince(modified) < activeWindow {
             throw DeleteError.sessionActive

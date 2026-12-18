@@ -5,7 +5,7 @@ enum TerminalChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .auto: return "Auto (iTerm if installed)"
+        case .auto: return "Auto (iTerm if installed, otherwise Terminal)"
         case .iterm: return "iTerm"
         case .terminal: return "Terminal"
         }
@@ -16,7 +16,7 @@ enum LaunchError: LocalizedError {
     case invalidSessionID
     case invalidClaudeCommand(String)
     case missingFolder(String)
-    case itermNotInstalled
+    case terminalNotFound
     case script(String)
 
     var errorDescription: String? {
@@ -24,7 +24,8 @@ enum LaunchError: LocalizedError {
         case .invalidSessionID: return "The session ID is not valid."
         case .invalidClaudeCommand(let c): return "The claude command \"\(c)\" contains unsupported characters."
         case .missingFolder(let p): return "The session folder no longer exists: \(p)"
-        case .itermNotInstalled: return "iTerm is not installed. Choose Terminal in settings."
+        case .terminalNotFound:
+            return "The session is open, but not in an iTerm or Terminal window this app can switch to (for example a code editor's terminal)."
         case .script(let m): return "Could not open the terminal: \(m)"
         }
     }
@@ -44,7 +45,7 @@ enum Launcher {
 
     /// The shell command that resumes the session in its original folder.
     /// Every value is validated or quoted, so a transcript cannot inject a shell command.
-    static func command(for session: Session) throws -> String {
+    static func command(for session: Session, fork: Bool = false) throws -> String {
         guard session.id.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else {
             throw LaunchError.invalidSessionID
         }
@@ -57,18 +58,18 @@ enum Launcher {
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDir), isDir.boolValue else {
             throw LaunchError.missingFolder(folder)
         }
-        return "cd \(shellQuote(folder)) && \(claude) --resume \(session.id)"
+        return "cd \(shellQuote(folder)) && \(claude) --resume \(session.id)" + (fork ? " --fork-session" : "")
     }
 
-    static func resume(_ session: Session) throws {
-        let cmd = appleScriptQuote(try command(for: session))
+    /// Opens a terminal and resumes the session. With `fork`, Claude Code starts a new session
+    /// from a copy of the history and leaves the original unchanged.
+    static func resume(_ session: Session, fork: Bool = false) throws {
+        let cmd = appleScriptQuote(try command(for: session, fork: fork))
         let choice = TerminalChoice(rawValue: UserDefaults.standard.string(forKey: Settings.terminalKey) ?? "") ?? .auto
         let useITerm: Bool
         switch choice {
-        case .auto: useITerm = itermInstalled
-        case .iterm:
-            guard itermInstalled else { throw LaunchError.itermNotInstalled }
-            useITerm = true
+        // Without iTerm, every choice falls back to Terminal, which ships with macOS.
+        case .auto, .iterm: useITerm = itermInstalled
         case .terminal: useITerm = false
         }
 
@@ -91,6 +92,61 @@ enum Launcher {
         if let errorInfo {
             throw LaunchError.script(errorInfo[NSAppleScript.errorMessage] as? String ?? "unknown error")
         }
+    }
+
+    /// Brings the iTerm or Terminal tab that already has this session open to the front.
+    static func focus(_ session: Session) throws {
+        let ttys = session.runningPIDs.compactMap(RunningSessions.tty(of:))
+        guard !ttys.isEmpty else { throw LaunchError.terminalNotFound }
+        let list = ttys.map { "\"\(appleScriptQuote($0))\"" }.joined(separator: ", ")
+        var scripts: [String] = []
+        // Only ask terminals that are already running, so this never launches one.
+        if NSRunningApplication.runningApplications(withBundleIdentifier: itermBundleID).first != nil {
+            scripts.append("""
+                tell application id "\(itermBundleID)"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            repeat with s in sessions of t
+                                if {\(list)} contains (tty of s) then
+                                    select w
+                                    tell t to select
+                                    tell s to select
+                                    activate
+                                    return true
+                                end if
+                            end repeat
+                        end repeat
+                    end repeat
+                end tell
+                return false
+                """)
+        }
+        if NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Terminal").first != nil {
+            scripts.append("""
+                tell application "Terminal"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            if {\(list)} contains (tty of t) then
+                                set selected of t to true
+                                set index of w to 1
+                                activate
+                                return true
+                            end if
+                        end repeat
+                    end repeat
+                end tell
+                return false
+                """)
+        }
+        for source in scripts {
+            var errorInfo: NSDictionary?
+            let result = NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
+            if let errorInfo {
+                throw LaunchError.script(errorInfo[NSAppleScript.errorMessage] as? String ?? "unknown error")
+            }
+            if result?.booleanValue == true { return }
+        }
+        throw LaunchError.terminalNotFound
     }
 
     static func copyCommand(_ session: Session) throws {

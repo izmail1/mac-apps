@@ -49,6 +49,8 @@ struct ContentView: View {
             $0.displayTitle.lowercased().contains(q)
                 || $0.cwd.lowercased().contains(q)
                 || $0.id.lowercased().hasPrefix(q)
+                || $0.filesCreated.contains { $0.lowercased().contains(q) }
+                || $0.filesEdited.contains { $0.lowercased().contains(q) }
                 || $0.prompts.contains { $0.text.lowercased().contains(q) }
         }
     }
@@ -107,7 +109,7 @@ struct ContentView: View {
             }
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search sessions, folders, prompts", text: $ui.query).textFieldStyle(.plain)
+                TextField("Search sessions, folders, files, prompts", text: $ui.query).textFieldStyle(.plain)
                 if !ui.query.isEmpty {
                     Button { ui.query = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.borderless).foregroundStyle(.secondary)
@@ -248,10 +250,18 @@ struct SessionRow: View {
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("Rename")
             Button(action: onDelete) { Image(systemName: "trash").frame(width: 20, height: 20) }
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("Delete")
-            Button { run { try Launcher.resume(session) } } label: {
-                Label("Resume", systemImage: "play.fill").font(.caption.weight(.semibold))
-            }
-            .buttonStyle(.borderedProminent).controlSize(.small)
+            primaryButton.font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent).controlSize(.small)
+        }
+    }
+
+    /// "Go to" for a session open in a terminal, "Resume" otherwise. Resuming an open session would run it twice.
+    @ViewBuilder private var primaryButton: some View {
+        if session.runningPIDs.isEmpty {
+            Button { run { try Launcher.resume(session) } } label: { Label("Resume", systemImage: "play.fill") }
+        } else {
+            Button { run { try Launcher.focus(session) } } label: { Label("Go to", systemImage: "arrow.up.forward.app") }
+                .help("Switch to the terminal tab where this session is open")
         }
     }
 
@@ -286,13 +296,14 @@ struct SessionRow: View {
             }
             section("History") { history }
             HStack(spacing: 6) {
-                Button { run { try Launcher.resume(session) } } label: { Label("Resume", systemImage: "play.fill") }
-                    .buttonStyle(.borderedProminent)
+                primaryButton.buttonStyle(.borderedProminent)
+                Button { run { try Launcher.resume(session, fork: true) } } label: {
+                    Label("Fork", systemImage: "arrow.triangle.branch")
+                }
+                .help("Start a new session from a copy of this one. The original stays unchanged.")
                 Button("Copy command") { run { try Launcher.copyCommand(session) } }
                 Button("Transcript") { Launcher.reveal(session.transcriptPath) }
-                Spacer()
-                Button("Rename…") { startRename() }
-                Button("Delete…", role: .destructive, action: onDelete)
+                Spacer(minLength: 0)
             }
             .controlSize(.small)
             Text("Session \(session.id)").font(.caption2).foregroundStyle(.tertiary).textSelection(.enabled)
@@ -421,8 +432,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Picker("Terminal", selection: $terminal) {
-                ForEach(TerminalChoice.allCases) { Text($0.label).tag($0.rawValue) }
+            Picker("Terminal", selection: Binding(
+                get: { Launcher.itermInstalled ? terminal : TerminalChoice.terminal.rawValue },
+                set: { terminal = $0 }
+            )) {
+                // Offer iTerm only where it is installed. Otherwise Terminal is the only choice.
+                ForEach(Launcher.itermInstalled ? TerminalChoice.allCases : [.terminal]) {
+                    Text($0.label).tag($0.rawValue)
+                }
             }
             TextField("Claude command", text: $claudeCommand)
             Text("Name or full path of the claude CLI, for example claude or /opt/homebrew/bin/claude.")

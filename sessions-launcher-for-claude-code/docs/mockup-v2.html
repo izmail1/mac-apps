@@ -14,7 +14,7 @@
   .stage { display:flex; gap:32px; justify-content:center; padding:14px 24px 30px; flex-wrap:wrap; }
   .caption { color:#fff; font-weight:600; margin:0 0 8px 4px; text-shadow:0 1px 2px rgba(0,0,0,.3); }
   .panel { width:440px; height:640px; border-radius:14px; overflow:hidden; display:flex; flex-direction:column;
-           background:rgba(250,250,250,.92); backdrop-filter:blur(30px);
+           background:#ececec;
            box-shadow:0 14px 44px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.2); }
   .top { padding:12px 12px 8px; }
   .brand { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
@@ -43,7 +43,7 @@
   .row:hover .hover-actions, .row.sel .hover-actions { display:flex; }
   .row:hover .when, .row.sel .when { display:none; }
   .play { background:var(--accent); color:#fff; border-radius:6px; padding:3px 9px; font-weight:600; font-size:11px; }
-  .detail { margin:2px 6px 8px 48px; padding:10px 12px; background:#fff; border-radius:10px; box-shadow:0 0 0 .5px rgba(0,0,0,.08); }
+  .detail { margin:2px 6px 8px 8px; padding:10px 12px; background:#fff; border-radius:10px; box-shadow:0 0 0 .5px rgba(0,0,0,.08); }
   .stats { display:flex; gap:6px; margin-bottom:10px; }
   .stat { flex:1; background:#f5f5f7; border-radius:8px; padding:6px 8px; }
   .stat b { display:block; font-size:15px; }
@@ -71,23 +71,23 @@
   <div class="panel">
     <div class="top">
       <div class="brand"><div class="logo">&gt;_</div><b>Sessions</b><span class="ib">⟳</span><span class="ib">⚙</span></div>
-      <div class="search">🔍 Search sessions, folders, prompts <span style="margin-left:auto"><kbd>⌘F</kbd></span></div>
+      <div class="search">🔍 Search sessions, folders, files, prompts </div>
       <div class="chips"><span class="chip on">All 53</span><span class="chip">Running 1</span><span class="chip">This week 12</span><span class="chip">Has files 31</span></div>
     </div>
     <div class="list">
       <div class="group">Today</div>
-      <div class="row"><div class="avatar" style="background:#d9774b">MA</div><div class="meta"><div class="t">sessions_launcher_app</div><div class="s">~/workplace/mac-apps · 61 prompts · 14 files</div></div><div class="right"><span class="live when">Running</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
-      <div class="row"><div class="avatar" style="background:#5e8ed6">RP</div><div class="meta"><div class="t">Weekly report draft</div><div class="s">~/Projects/reports · 14 prompts · 3 files</div></div><div class="right"><span class="when">2 hr ago</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">sessions_launcher_app</div><div class="s">~/workplace/mac-apps · 61 prompts · 14 files</div></div><div class="right"><span class="live when">Running</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Weekly report draft</div><div class="s">~/Projects/reports · 14 prompts · 3 files</div></div><div class="right"><span class="when">2 hr ago</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
       <div class="group">Yesterday</div>
-      <div class="row"><div class="avatar" style="background:#4aa37a">WA</div><div class="meta"><div class="t">Fix login page bug</div><div class="s">~/code/web-app · 9 prompts · 2 files</div></div><div class="right"><span class="when">16:20</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
-      <div class="row"><div class="avatar" style="background:#9b6bd0">TR</div><div class="meta"><div class="t">Ticket triage for the support queue</div><div class="s">~/Projects/triage · 22 prompts</div></div><div class="right"><span class="when">11:05</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Fix login page bug</div><div class="s">~/code/web-app · 9 prompts · 2 files</div></div><div class="right"><span class="when">16:20</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Ticket triage for the support queue</div><div class="s">~/Projects/triage · 22 prompts</div></div><div class="right"><span class="when">11:05</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
       <div class="group">This week</div>
-      <div class="row"><div class="avatar" style="background:#c9a23a">AN</div><div class="meta"><div class="t">Data model review</div><div class="s">~/Projects/analytics · 6 prompts · 1 file</div></div><div class="right"><span class="when">Mon</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
-      <div class="row"><div class="avatar" style="background:#5e8ed6">RP</div><div class="meta"><div class="t">Quarterly numbers check</div><div class="s">~/Projects/reports · 4 prompts</div></div><div class="right"><span class="when">Mon</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Data model review</div><div class="s">~/Projects/analytics · 6 prompts · 1 file</div></div><div class="right"><span class="when">Mon</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Quarterly numbers check</div><div class="s">~/Projects/reports · 4 prompts</div></div><div class="right"><span class="when">Mon</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
       <div class="group">Older</div>
-      <div class="row"><div class="avatar" style="background:#4aa37a">WA</div><div class="meta"><div class="t">Set up CI pipeline</div><div class="s">~/code/web-app · 31 prompts · 7 files</div></div><div class="right"><span class="when">Dec 2</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row"><div class="meta"><div class="t">Set up CI pipeline</div><div class="s">~/code/web-app · 31 prompts · 7 files</div></div><div class="right"><span class="when">Dec 2</span><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
     </div>
-    <div class="foot"><span><kbd>↑</kbd><kbd>↓</kbd> select · <kbd>↩</kbd> resume · <kbd>Space</kbd> details</span><span>Updated 14:30</span></div>
+    <div class="foot"><span>53 sessions</span><span>Updated 14:30</span></div>
   </div>
 </div>
 
@@ -96,11 +96,11 @@
   <div class="panel">
     <div class="top">
       <div class="brand"><div class="logo">&gt;_</div><b>Sessions</b><span class="ib">⟳</span><span class="ib">⚙</span></div>
-      <div class="search">🔍 Search sessions, folders, prompts <span style="margin-left:auto"><kbd>⌘F</kbd></span></div>
+      <div class="search">🔍 Search sessions, folders, files, prompts </div>
     </div>
     <div class="list">
       <div class="group">Today</div>
-      <div class="row sel"><div class="avatar" style="background:#5e8ed6">RP</div><div class="meta"><div class="t">Weekly report draft</div><div class="s">~/Projects/reports · 14 prompts · 3 files</div></div><div class="right"><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
+      <div class="row sel"><div class="meta"><div class="t">Weekly report draft</div><div class="s">~/Projects/reports · 14 prompts · 3 files</div></div><div class="right"><span class="hover-actions"><span class="ib">✏️</span><span class="ib">🗑</span><span class="play">▶ Resume</span></span></div></div>
       <div class="detail">
         <div class="stats">
           <div class="stat"><b>14</b><span>prompts</span></div>
@@ -123,23 +123,22 @@
           <span style="color:var(--faint)">Dec 16</span>&nbsp; Draft the weekly status report from…<br>
           <span style="color:#0a66d8">Show all 14</span>
         </div>
-        <div class="actions"><span class="btn p">▶ Resume</span><span class="btn">Copy command</span><span class="btn">Open folder</span><span class="btn d">Delete…</span></div>
+        <div class="actions"><span class="btn p">▶ Resume</span><span class="btn">⑂ Fork</span><span class="btn">Copy command</span><span class="btn">Transcript</span></div>
       </div>
-      <div class="row"><div class="avatar" style="background:#4aa37a">WA</div><div class="meta"><div class="t">Fix login page bug</div><div class="s">~/code/web-app · 9 prompts · 2 files</div></div><div class="right"><span class="when">Yesterday</span></div></div>
+      <div class="row"><div class="meta"><div class="t">Fix login page bug</div><div class="s">~/code/web-app · 9 prompts · 2 files</div></div><div class="right"><span class="when">Yesterday</span></div></div>
     </div>
-    <div class="foot"><span><kbd>↑</kbd><kbd>↓</kbd> select · <kbd>↩</kbd> resume · <kbd>Space</kbd> details</span><span>Updated 14:30</span></div>
+    <div class="foot"><span>53 sessions</span><span>Updated 14:30</span></div>
   </div>
 </div>
 </div>
 
 <div class="notes">
   <h3>What changes</h3>
-  <b>Layout:</b> sessions grouped under Today, Yesterday, This week and Older. A coloured project badge per folder, so sessions from the same project are easy to spot. A green "Running" dot for active sessions.<br>
+  <b>Layout:</b> sessions grouped under Today, Yesterday, This week and Older. A green "Running" dot for active sessions.<br>
   <b>Cleaner rows:</b> Rename, Delete and Resume appear on hover or selection, instead of on every row at once. The subtitle shows the folder, prompt count and file count.<br>
   <b>Filters:</b> chips for All, Running, This week and Has files.<br>
   <b>Details:</b> four stat tiles, the latest prompt as a quote, the last reply, files with type icons, and a short history with "Show all".<br>
-  <b>Keyboard:</b> ⌘F to search, ↑↓ to move, Return to resume, Space to show details.<br>
-  <b>Style:</b> translucent macOS material background, rounded cards, and the orange accent from the app icon. Follows light and dark mode automatically.
+    <b>Style:</b> opaque window background, rounded cards, and the orange accent from the app icon. Follows light and dark mode automatically.
 </div>
 </body>
 </html>
