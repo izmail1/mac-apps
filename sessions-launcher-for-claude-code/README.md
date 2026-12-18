@@ -1,0 +1,62 @@
+# Sessions Launcher for Claude Code
+
+A small macOS menu bar app that lists your [Claude Code](https://docs.anthropic.com/en/docs/claude-code) sessions and resumes any of them in one click.
+
+See [docs/mockup.html](docs/mockup.html) for a mockup of the menu.
+
+For each session it shows:
+
+- Title, base folder and when it was last active
+- A summary assembled from the transcript (prompt count, files touched, date range, first prompt, last reply)
+- The most recent prompt and the full prompt history
+- Files the session created and edited (click to show in Finder)
+- **Resume**: opens a new iTerm window (or Terminal), changes to the session's folder and runs `claude --resume <session-id>`
+
+## Requirements
+
+- macOS 13 or later
+- Swift 5.9 or later (Xcode or the Command Line Tools)
+- Claude Code, which writes transcripts to `~/.claude/projects`
+
+## Install
+
+```bash
+git clone https://github.com/izmail1/mac-apps.git
+cd mac-apps/sessions-launcher-for-claude-code
+./scripts/install.sh
+```
+
+This builds `Sessions Launcher for Claude Code.app`, copies it to `~/Applications` and starts it. A terminal icon appears in the menu bar.
+
+Optional settings at install time:
+
+```bash
+TERMINAL_APP=iterm CLAUDE_CMD="$(which claude)" ./scripts/install.sh
+```
+
+You can change the same settings later from the gear icon in the app. To build for both Apple silicon and Intel, run `UNIVERSAL=1 ./scripts/build-app.sh`.
+
+The first time you resume a session, macOS asks whether Sessions Launcher for Claude Code can control iTerm or Terminal. Choose **Allow**.
+
+## How it works
+
+- Reads the `.jsonl` transcripts in `~/.claude/projects`. It changes them only when you ask:
+  - **Rename** appends one `custom-title` line, the same record `/rename` writes. Existing lines are never changed.
+  - **Delete** moves the transcript, its session folders and the created files you select to the Trash.
+  - Both refuse while a session is active (written to in the last 2 minutes).
+- Refreshes when it starts, when you open the menu, every 10 minutes and when you click refresh. It parses a transcript again only when the file changes.
+- Summaries are assembled from the transcript text. No model is called.
+- No network access: no listening port, no URL scheme and no outbound requests.
+- "Files created" comes from the Write tool and "Files edited" from the Edit tools. Files made through shell commands are not detected.
+
+Claude Code deletes transcripts older than `cleanupPeriodDays` (30 days by default). Raise it in `~/.claude/settings.json` to keep older sessions resumable.
+
+## Check the parser without the UI
+
+```bash
+swift run SessionLauncher --list
+```
+
+## Notes
+
+This is an independent project and is not affiliated with Anthropic.

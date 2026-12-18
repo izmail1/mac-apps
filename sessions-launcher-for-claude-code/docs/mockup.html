@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sessions Launcher for Claude Code mockup</title>
+<style>
+  :root {
+    --bg: #ececec; --panel: rgba(246,246,246,.97); --line: #d9d9d9; --text: #1d1d1f;
+    --muted: #6e6e73; --faint: #a1a1a6; --accent: #0a66d8; --row-hover: #e4e4e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color: var(--text); background: linear-gradient(160deg, #7b8fb0, #b9a7c9); min-height: 100vh;
+  }
+  .menubar {
+    height: 26px; background: rgba(240,240,240,.85); backdrop-filter: blur(20px);
+    display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding: 0 16px;
+    font-size: 13px; border-bottom: 1px solid rgba(0,0,0,.08);
+  }
+  .menubar .icon { background: rgba(0,0,0,.12); border-radius: 4px; padding: 1px 6px; font-weight: 600; }
+  .stage { display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding: 14px 24px 40px; flex-wrap: wrap; }
+  .caption { color: #fff; font-weight: 600; margin: 0 0 8px 4px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .panel {
+    width: 460px; height: 620px; background: var(--panel); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.2); display: flex; flex-direction: column;
+  }
+  .header { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
+  .search { flex: 1; color: var(--faint); }
+  .iconbtn { color: var(--muted); font-size: 14px; cursor: default; }
+  .list { flex: 1; overflow-y: auto; }
+  .row { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .row:hover { background: var(--row-hover); }
+  .top { display: flex; align-items: flex-start; gap: 6px; }
+  .chev { width: 12px; color: var(--muted); font-size: 10px; padding-top: 3px; }
+  .titles { flex: 1; min-width: 0; }
+  .title { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .folder { color: var(--muted); font-size: 11px; }
+  .when { color: var(--muted); font-size: 11px; padding-top: 2px; white-space: nowrap; }
+  .btn {
+    font-size: 11px; padding: 2px 9px; border-radius: 5px; background: #fff; border: .5px solid #c4c4c8;
+    box-shadow: 0 .5px 1px rgba(0,0,0,.12); white-space: nowrap; cursor: default;
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .details { padding: 8px 0 2px 18px; }
+  .sec { margin-bottom: 10px; }
+  .label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+  .link { color: var(--accent); font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist { display: grid; grid-template-columns: 110px 1fr; gap: 3px 6px; font-size: 11px; }
+  .hist .d { color: var(--muted); }
+  .actions { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .sid { font-size: 10px; color: var(--faint); }
+  .footer { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; padding: 6px 10px; border-top: 1px solid var(--line); }
+  .settings { padding: 16px; }
+  .field { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .input { background: #fff; border: .5px solid #c4c4c8; border-radius: 5px; padding: 3px 7px; }
+  .hint { grid-column: 2; color: var(--muted); font-size: 11px; margin-top: -6px; }
+  .check { display: flex; gap: 6px; align-items: center; margin: 6px 0 14px 138px; }
+  .box { width: 14px; height: 14px; border-radius: 3px; background: var(--accent); color: #fff; font-size: 10px; display: grid; place-items: center; }
+  .note { max-width: 980px; margin: 0 auto 40px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.3); text-align: center; }
+</style>
+</head>
+<body>
+<div class="menubar"><span>Wi-Fi</span><span class="icon">&gt;_</span><span>Thu 18 Dec 10:52</span></div>
+
+<div class="stage">
+  <!-- 1. Collapsed list -->
+  <div>
+    <p class="caption">1. Click the menu bar icon</p>
+    <div class="panel">
+      <div class="header">
+        <span class="iconbtn">🔍</span><span class="search">Search title, folder, prompt or ID</span>
+        <span class="iconbtn">⟳</span><span class="iconbtn">⚙</span>
+      </div>
+      <div class="list">
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Vendor PRD and goals</div><div class="folder">~/Projects/vendor-prd</div></div><span class="when">2 hr ago</span><span class="btn">Resume</span></div></div>
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Weekly report draft</div><div class="folder">~/Projects/reports</div></div><span class="when">1 day ago</span><span class="btn">Resume</span></div></div>
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Fix login page bug</div><div class="folder">~/code/web-app</div></div><span class="when">3 days ago</span><span class="btn">Resume</span></div></div>
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Ticket triage for the support queue</div><div class="folder">~/Projects/triage</div></div><span class="when">4 days ago</span><span class="btn">Resume</span></div></div>
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Menu bar app prototype</div><div class="folder">~/code/session-launcher</div></div><span class="when">6 days ago</span><span class="btn">Resume</span></div></div>
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Data model review</div><div class="folder">~/Projects/analytics</div></div><span class="when">1 week ago</span><span class="btn">Resume</span></div></div>
+      </div>
+      <div class="footer"><span>42 sessions · updated 10:52</span><span>Quit</span></div>
+    </div>
+  </div>
+
+  <!-- 2. Expanded row -->
+  <div>
+    <p class="caption">2. Click a session to see its details</p>
+    <div class="panel">
+      <div class="header">
+        <span class="iconbtn">🔍</span><span class="search">Search title, folder, prompt or ID</span>
+        <span class="iconbtn">⟳</span><span class="iconbtn">⚙</span>
+      </div>
+      <div class="list">
+        <div class="row"><div class="top"><span class="chev">▶</span><div class="titles"><div class="title">Vendor PRD and goals</div><div class="folder">~/Projects/vendor-prd</div></div><span class="when">2 hr ago</span><span class="btn">Resume</span></div></div>
+        <div class="row" style="background:#fff">
+          <div class="top"><span class="chev">▼</span><div class="titles"><div class="title">Weekly report draft</div><div class="folder">~/Projects/reports</div></div><span class="when">1 day ago</span><span class="btn">Resume</span></div>
+          <div class="details">
+            <div class="sec"><div class="label">Summary</div>
+              14 prompts, 3 files created, 2 files edited, Dec 16, 2026 to Dec 17, 2026.<br>
+              Started with: Draft the weekly status report from the team notes…<br>
+              Last reply: I updated the risks section and saved the file…</div>
+            <div class="sec"><div class="label">Base folder</div><span class="link">~/Projects/reports</span></div>
+            <div class="sec"><div class="label">Most recent prompt</div>Shorten the summary to three bullets</div>
+            <div class="sec"><div class="label">Files created (3)</div>
+              <span class="link">~/Projects/reports/weekly-12-17.md</span>
+              <span class="link">~/Projects/reports/chart.png</span>
+              <span class="link">~/Projects/reports/notes.txt</span></div>
+            <div class="sec"><div class="label">History (14 prompts)</div>
+              <div class="hist">
+                <span class="d">Dec 17, 09:10</span><span>Shorten the summary to three bullets</span>
+                <span class="d">Dec 17, 08:55</span><span>Add the risks section</span>
+                <span class="d">Dec 16, 16:20</span><span>Draft the weekly status report from…</span>
+              </div>
+              <span class="link" style="font-size:11px;margin-top:3px">Show all</span></div>
+            <div class="actions"><span class="btn primary">Resume in terminal</span><span class="btn">Copy command</span><span class="btn">Show transcript</span></div>
+            <div class="sid">Session 1a2b3c4d-0000-4000-8000-000000000000</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>42 sessions · updated 10:52</span><span>Quit</span></div>
+    </div>
+  </div>
+
+  <!-- 3. Settings -->
+  <div>
+    <p class="caption">3. Settings (⚙)</p>
+    <div class="panel" style="height:auto">
+      <div class="header">
+        <span class="iconbtn">🔍</span><span class="search">Search title, folder, prompt or ID</span>
+        <span class="iconbtn">⟳</span><span class="iconbtn" style="color:var(--accent)">⚙</span>
+      </div>
+      <div class="settings">
+        <div class="field"><span>Terminal</span><span class="input">Auto (iTerm if installed) ▾</span></div>
+        <div class="field"><span>Claude command</span><span class="input">claude</span>
+          <span class="hint">Name or full path of the claude CLI.</span></div>
+        <div class="field"><span>Transcripts folder</span><span class="input">~/.claude/projects</span></div>
+        <div class="check"><span class="box">✓</span>Launch at login</div>
+        <div style="text-align:right"><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="note">Resume opens a new iTerm window (or Terminal) and runs: cd '&lt;base folder&gt;' &amp;&amp; claude --resume &lt;session-id&gt;. All data in this mockup is made up.</p>
+</body>
+</html>
