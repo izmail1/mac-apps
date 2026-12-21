@@ -18,6 +18,13 @@ strip -x "$APP/Contents/MacOS/SessionLauncher"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-# Ad-hoc signature: enough to run on the Mac that built it.
-codesign --force --sign - "$APP"
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    # Developer ID signature with the hardened runtime, required for notarization.
+    codesign --force --options runtime --timestamp \
+        --entitlements Resources/SessionLauncher.entitlements \
+        --sign "$SIGN_IDENTITY" "$APP"
+else
+    # Ad-hoc signature: enough to run on the Mac that built it.
+    codesign --force --sign - "$APP"
+fi
 echo "Built $APP"

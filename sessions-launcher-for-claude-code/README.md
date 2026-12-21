@@ -6,13 +6,13 @@ A small macOS menu bar app that lists your [Claude Code](https://docs.anthropic.
 
 ## Download
 
-**[⬇️ Download for macOS (.dmg)](https://github.com/izmail1/mac-apps/releases/download/v0.2.0/SessionsLauncher-0.2.0-macOS.dmg)** · [.zip](https://github.com/izmail1/mac-apps/releases/download/v0.2.0/SessionsLauncher-0.2.0-macOS.zip) · [Release notes](https://github.com/izmail1/mac-apps/releases/tag/v0.2.0)
+**[⬇️ Download for macOS (.dmg)](https://github.com/izmail1/mac-apps/releases/download/v0.2.1/SessionsLauncher-0.2.1-macOS.dmg)** · [.zip](https://github.com/izmail1/mac-apps/releases/download/v0.2.1/SessionsLauncher-0.2.1-macOS.zip) · [Release notes](https://github.com/izmail1/mac-apps/releases/tag/v0.2.1)
 
-Version 0.2.0 · macOS 13 or later · Apple silicon and Intel
+Version 0.2.1 · macOS 13 or later · Apple silicon and Intel
 
 1. Open the `.dmg` and drag **Sessions Launcher for Claude Code** onto **Applications**.
-2. Open the app. macOS blocks it the first time because it is not notarized. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
-3. A terminal icon appears in the menu bar, and the app window opens. The first time you click **Resume**, allow the app to control iTerm or Terminal.
+2. Open the app from Applications and click **Open** when macOS asks. The app is signed with a Developer ID and notarized by Apple.
+3. A terminal icon appears in the menu bar, and the app window opens. The first time you click **Resume** or **Go to**, allow the app to control iTerm or Terminal.
 
 You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed. iTerm is optional: without it, the app uses Terminal.
 
@@ -53,7 +53,7 @@ cd mac-apps/sessions-launcher-for-claude-code
 ./scripts/install.sh
 ```
 
-This builds `Sessions Launcher for Claude Code.app`, copies it to `~/Applications` and starts it. A terminal icon appears in the menu bar.
+This builds `Sessions Launcher for Claude Code.app`, copies it to `~/Applications` and starts it. Local builds are signed ad hoc, which is enough on the Mac that built them. Maintainers make a signed, notarized release with `scripts/release.sh`. A terminal icon appears in the menu bar.
 
 Optional settings at install time:
 
